@@ -1,0 +1,34 @@
+
+services:
+  mongo:
+    image: mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+
+  backend:
+    build: ./backend
+    ports:
+      - "${PORT}:${PORT}"
+    environment:
+      - PORT=${PORT}
+      - MONGO_URI=mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/sheets_clone?authSource=admin
+      - JWT_SECRET=${JWT_SECRET}
+      - LOKI_LOGGER_HOST=${LOKI_LOGGER_HOST}
+      - LOKI_LOGGER_USERNAME=${LOKI_LOGGER_USERNAME}
+      - LOKI_LOGGER_PASSWORD=${LOKI_LOGGER_PASSWORD}
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_URL=http://localhost:${PORT}/api/v1
+        - VITE_SOCKET_URL=http://localhost:${PORT}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
